@@ -2833,7 +2833,7 @@ function renderInventory() {
     blockPickerOpen ? 'PEGAR BLOCOS' : workbenchOpen ? 'BANCADA DE TRABALHO' : 'INVENTÁRIO';
   document.querySelector('#craftingArea h3').textContent = 'FABRICAÇÃO ' + (workbenchOpen ? '3×3' : '2×2');
   document.getElementById('craftRecipeHint').innerHTML = workbenchOpen
-    ? '1 tronco = 4 tábuas<br>4 tábuas = 1 bancada de trabalho<br>2 gravetos na vertical = 4 gravetos<br>3 tábuas em cima + 2 gravetos no centro = picareta de madeira<br>3 pedras em cima + 2 gravetos no centro = picareta de pedra<br>8 pedras ao redor = fornalha'
+    ? '1 tronco = 4 tábuas<br>4 tábuas = 1 bancada de trabalho<br>2 tábuas na vertical = 4 gravetos<br>3 tábuas em cima + 2 gravetos no centro = picareta de madeira<br>3 pedras em cima + 2 gravetos no centro = picareta de pedra<br>8 pedras ao redor = fornalha'
     : '1 tronco = 4 tábuas<br>4 tábuas = 1 bancada de trabalho';
   document.getElementById('inventoryCancel').textContent = 'VOLTAR AO JOGO';
   inventoryChoices.innerHTML = '';
@@ -2887,16 +2887,16 @@ function getCraftingRecipe(grid = craftGrid) {
       [0,1,2,4,7].every(index => grid[index].count >= 1)) {
     return { type:'stone_pickaxe', label:'Picareta de pedra', count:1 };
   }
-  // Receita da bancada 3x3: dois gravetos empilhados verticalmente.
+  // Receita da bancada 3x3: duas tábuas empilhadas verticalmente viram 4 gravetos.
   if (grid.length === 9 && occupied.length === 2 &&
-      occupied.every(item => item.type === 'stick' && item.count >= 1)) {
+      occupied.every(item => item.type === 'planks' && item.count >= 1)) {
     for (let column = 0; column < 3; column++) {
       if (grid[column] && grid[column + 3] &&
-          grid[column].type === 'stick' && grid[column + 3].type === 'stick')
+          grid[column].type === 'planks' && grid[column + 3].type === 'planks')
         return { type:'stick', label:'Graveto', count:4 };
       if (grid[column + 3] && grid[column + 6] &&
-          grid[column + 3].type === 'stick' && grid[column + 6].type === 'stick')
-        return { type:'stick', label:'Graveto', count:9 };
+          grid[column + 3].type === 'planks' && grid[column + 6].type === 'planks')
+        return { type:'stick', label:'Graveto', count:4 };
     }
   }
   return null;
