@@ -1772,6 +1772,41 @@ const pixelTextures = {
   flower_yellow: makePixelTexture('#438b32', ['#438b32', '#438b32', '#ffdc32', '#fff18a'], 111, 75)
 };
 
+// Textura própria da fornalha: laterais de pedra e boca escura com brasa.
+function makeFurnaceTexture(base, palette, seed, drawFront = false) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 16; canvas.height = 16;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = base; ctx.fillRect(0, 0, 16, 16);
+  let n = seed;
+  function rand(){ n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; }
+  for(let i=0;i<45;i++){
+    ctx.fillStyle = palette[Math.floor(rand()*palette.length)];
+    ctx.fillRect(Math.floor(rand()*16),Math.floor(rand()*16),1,1);
+  }
+  if(drawFront){
+    // Moldura de pedra em relevo e abertura central.
+    ctx.fillStyle='#353535'; ctx.fillRect(2,2,12,12);
+    ctx.fillStyle='#777777'; ctx.fillRect(3,3,10,10);
+    ctx.fillStyle='#252525'; ctx.fillRect(4,4,8,8);
+    ctx.fillStyle='#171717'; ctx.fillRect(5,5,6,6);
+    // Brasa em pixel art no fundo da abertura.
+    ctx.fillStyle='#a52b12'; ctx.fillRect(6,9,4,2);
+    ctx.fillStyle='#ed5b16'; ctx.fillRect(7,7,2,4);
+    ctx.fillStyle='#ffb52e'; ctx.fillRect(7,8,1,2);
+    ctx.fillStyle='#ffd45a'; ctx.fillRect(8,7,1,1);
+    ctx.fillStyle='#555555'; ctx.fillRect(1,1,2,1); ctx.fillRect(13,1,2,1);
+    ctx.fillRect(1,14,2,1); ctx.fillRect(13,14,2,1);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter=THREE.NearestFilter; texture.minFilter=THREE.NearestFilter;
+  texture.generateMipmaps=false; texture.colorSpace=THREE.SRGBColorSpace;
+  return texture;
+}
+const furnaceSideTexture = makeFurnaceTexture('#777777',['#686868','#858585','#929292','#5e5e5e'],321,false);
+const furnaceFrontTexture = makeFurnaceTexture('#777777',['#686868','#858585','#929292'],322,true);
+
 // Minério de carvão: manchas escuras pixeladas sobre a pedra.
 const coalOreCanvas = document.createElement('canvas');
 coalOreCanvas.width = 16; coalOreCanvas.height = 16;
@@ -1930,7 +1965,14 @@ const materials = {
   ],
   flower_red: new THREE.MeshLambertMaterial({ map: pixelTextures.flower_red }),
   flower_yellow: new THREE.MeshLambertMaterial({ map: pixelTextures.flower_yellow }),
-  furnace: new THREE.MeshLambertMaterial({ map: pixelTextures.stone }),
+  furnace: [
+    new THREE.MeshLambertMaterial({ map: furnaceSideTexture }),
+    new THREE.MeshLambertMaterial({ map: furnaceSideTexture }),
+    new THREE.MeshLambertMaterial({ map: furnaceSideTexture }),
+    new THREE.MeshLambertMaterial({ map: furnaceSideTexture }),
+    new THREE.MeshLambertMaterial({ map: furnaceFrontTexture }),
+    new THREE.MeshLambertMaterial({ map: furnaceSideTexture })
+  ],
   bed: new THREE.MeshLambertMaterial({ color: 0x9f2525 }),
   coal_ore: new THREE.MeshLambertMaterial({ map: coalOreTexture }),
   iron_ore: new THREE.MeshLambertMaterial({ map: ironOreTexture }),
