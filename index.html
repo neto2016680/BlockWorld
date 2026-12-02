@@ -2712,13 +2712,31 @@ function createBlockIcon(type, label) {
   }
   const cube = document.createElement('div');
   cube.className = 'blockCube';
+  let furnaceFrontIcon = null;
+  if (type === 'furnace') {
+    const canvas = document.createElement('canvas');
+    canvas.width = 16; canvas.height = 16;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.fillStyle = '#777'; ctx.fillRect(0,0,16,16);
+    // Moldura clara de pedra e boca preta com fogo pixelado.
+    ctx.fillStyle = '#555'; ctx.fillRect(2,2,12,12);
+    ctx.fillStyle = '#303030'; ctx.fillRect(3,3,10,10);
+    ctx.fillStyle = '#171717'; ctx.fillRect(4,4,8,8);
+    ctx.fillStyle = '#9b2d12'; ctx.fillRect(5,10,6,2);
+    ctx.fillStyle = '#e34b13'; ctx.fillRect(6,8,4,4);
+    ctx.fillStyle = '#ff9d22'; ctx.fillRect(7,7,2,4);
+    ctx.fillStyle = '#ffe05a'; ctx.fillRect(8,8,1,2);
+    ctx.fillStyle = '#aaa'; ctx.fillRect(1,1,2,1); ctx.fillRect(13,1,2,1);
+    furnaceFrontIcon = 'url("' + canvas.toDataURL() + '")';
+  }
   const sideTexture = type === 'grass' ? blockIcons.grassSide : type === 'furnace' ? blockIcons.stone : blockIcons[type];
   const topTexture = type === 'grass' ? blockIcons.grassTop : type === 'wood' ? blockIcons.woodTop : type === 'crafting_table' ? blockIcons.crafting_tableTop : type === 'furnace' ? blockIcons.stone : blockIcons[type];
   const bottomTexture = type === 'grass' ? blockIcons.dirt : type === 'wood' ? blockIcons.woodTop : type === 'crafting_table' ? blockIcons.planks : type === 'furnace' ? blockIcons.stone : blockIcons[type];
   ['front', 'back', 'right', 'left'].forEach((faceName) => {
     const face = document.createElement('div');
     face.className = 'blockFace ' + faceName;
-    face.style.backgroundImage = `url("${sideTexture}")`;
+    face.style.backgroundImage = type === 'furnace' && faceName === 'front' ? furnaceFrontIcon : `url("${sideTexture}")`;
     cube.appendChild(face);
   });
   const top = document.createElement('div');
