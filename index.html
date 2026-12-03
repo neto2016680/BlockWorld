@@ -1590,7 +1590,8 @@ const fogNight = new THREE.Color(0x080f28);
 let bedMessageTimer=null;
 function showBedMessage(message) {let el=document.getElementById('bedMessage');if(!el){el=document.createElement('div');el.id='bedMessage';el.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);padding:10px 18px;background:rgba(0,0,0,.72);color:white;font:bold 18px Arial;border-radius:8px;z-index:1000;pointer-events:none';document.body.appendChild(el);}el.textContent=message;el.style.display='block';if(bedMessageTimer)clearTimeout(bedMessageTimer);bedMessageTimer=setTimeout(()=>el.style.display='none',2200);}
 function updateDayNight(delta) {
-  dayCycleSeconds = (dayCycleSeconds + delta) % FULL_DAY_CYCLE;
+  if (isQuickGame) dayCycleSeconds = 300; // Jogo rápido permanece no meio do dia.
+  else dayCycleSeconds = (dayCycleSeconds + delta) % FULL_DAY_CYCLE;
   const isDay = dayCycleSeconds < DAY_DURATION;
   const progress = isDay
     ? dayCycleSeconds / DAY_DURATION
@@ -2298,7 +2299,7 @@ function removeBlock(block) {
   const key = blockKey(p.x, p.y, p.z);
   if (!blocks.has(key)) return;
   blocks.delete(key);
-  if (gameMode === 'survival' && block.type !== 'bedrock') spawnDroppedItem(block.type === 'coal_ore' ? 'coal' : block.type === 'iron_ore' ? 'raw_iron' : block.type, p);
+  if ((gameMode === 'survival' || isQuickGame) && block.type !== 'bedrock') spawnDroppedItem(block.type === 'coal_ore' ? 'coal' : block.type === 'iron_ore' ? 'raw_iron' : block.type, p);
   rebuildInstances();
   scheduleWorldSave();
 }
@@ -3949,6 +3950,7 @@ function updatePlayer(delta) {
 
 let worldDatabase = null;
 let activeSavedWorldId = null;
+let isQuickGame = false;
 let saveDebounceTimer = null;
 let lastAutosave = 0;
 let activeWorldName = '';
@@ -4133,7 +4135,7 @@ function updateDroppedItems(delta) {
     item.age += delta;
     item.velocity.y -= 9.8 * delta;
     item.mesh.position.addScaledVector(item.velocity, delta);
-    const groundY = getSurfaceHeight(Math.round(item.mesh.position.x), Math.round(item.mesh.position.z)) + 0.68;
+    const groundY = getSurfaceHeight(Math.round(item.mesh.position.x), Math.round(item.mesh.position.z)) + 0.14;
     if (item.mesh.position.y < groundY) {
       item.mesh.position.y = groundY;
       item.velocity.y = 0;
@@ -4515,6 +4517,8 @@ document.getElementById('backModeMenuButton').addEventListener('click', () => {
 
 // Inicia um jogo rápido ou restaura o estado de um mundo salvo.
 function startWorld(mode, restoreData = null, lockAlreadyRequested = false) {
+  isQuickGame = !activeSavedWorldId;
+  if (isQuickGame) dayCycleSeconds = 300;
   gameStarted = true;
   document.getElementById('characterPreviewPanel').style.display = 'none';
   scene.add(playerModel);
