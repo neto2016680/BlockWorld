@@ -817,6 +817,7 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
 }
 
 </style>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 
 <body>
@@ -910,6 +911,7 @@ window.setTimeout(function checkBlockWorldReady() {
     <h2 id="feedbackTitle">ENVIAR FEEDBACK</h2>
     <p id="feedbackDescription">Conte-nos sua opinião, ideia ou problema encontrado.</p>
     <textarea id="feedbackMessage" maxlength="3000" placeholder="Escreva seu feedback aqui..."></textarea>
+    <div class="cf-turnstile" data-sitekey="0x4AAAAAAHITGD2afaemP91P" data-theme="auto" data-language="auto"></div>
     <div id="feedbackStatus" aria-live="polite"></div>
     <button id="feedbackSendButton" type="button">ENVIAR</button>
     <button id="feedbackCloseButton" type="button">FECHAR</button>
@@ -4591,6 +4593,11 @@ document.getElementById('feedbackSendButton').addEventListener('click', async ()
     feedbackStatus.textContent = en ? 'Maximum 3000 characters.' : 'Máximo de 3000 caracteres.';
     return;
   }
+  const turnstileToken = window.turnstile ? window.turnstile.getResponse() : '';
+  if (!turnstileToken) {
+    feedbackStatus.textContent = en ? 'Please complete the verification first.' : 'Conclua a verificação primeiro.';
+    return;
+  }
   const sendButton = document.getElementById('feedbackSendButton');
   sendButton.disabled = true;
   feedbackStatus.textContent = en ? 'Sending...' : 'Enviando...';
@@ -4598,13 +4605,15 @@ document.getElementById('feedbackSendButton').addEventListener('click', async ()
     const response = await fetch('https://blockworld-email.blockworld-central.workers.dev/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message, token: turnstileToken })
     });
     const result = await response.json();
     if (!response.ok || !result.success) throw new Error('send_failed');
     feedbackStatus.textContent = en ? 'Feedback sent successfully. Thank you!' : 'Feedback enviado com sucesso. Obrigado!';
     feedbackMessage.value = '';
+    if (window.turnstile) window.turnstile.reset();
   } catch (error) {
+    if (window.turnstile) window.turnstile.reset();
     feedbackStatus.textContent = en ? 'Could not send. Please try again later.' : 'Não foi possível enviar. Tente novamente mais tarde.';
   } finally {
     sendButton.disabled = false;
