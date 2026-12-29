@@ -141,6 +141,32 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
   padding:10px 16px !important; font-size:16px !important;
   background:#444b !important; border:2px solid #ddd !important;
 }
+
+#feedbackOpenButton {
+  position:fixed; left:18px; bottom:66px; z-index:7;
+  padding:10px 16px !important; font-size:15px !important;
+  background:#245b83 !important; border:2px solid #ddd !important;
+}
+#feedbackModal {
+  position:fixed; inset:0; z-index:60; display:none;
+  align-items:center; justify-content:center; padding:20px;
+  background:#000b; color:white;
+}
+#feedbackPanel {
+  width:min(440px, 100%); padding:22px; border:3px solid #222;
+  border-radius:10px; background:#263746; box-shadow:0 8px 30px #0009;
+  display:flex; flex-direction:column; gap:12px;
+}
+#feedbackPanel h2 { margin:0; text-align:center; }
+#feedbackMessage {
+  width:100%; min-height:140px; resize:vertical; padding:12px;
+  border:2px solid #555; border-radius:5px; font:16px Arial,sans-serif;
+}
+#feedbackStatus { min-height:20px; text-align:center; font-size:14px; }
+#feedbackPanel button { padding:11px; border:2px solid #222; cursor:pointer; font-weight:bold; }
+#feedbackSendButton { background:#65ae36; color:white; }
+#feedbackCloseButton { background:#555; color:white; }
+
 #homeVersion {
   position:fixed; right:18px; bottom:18px; z-index:7;
   color:#fff; font-size:15px; font-weight:bold;
@@ -872,11 +898,22 @@ window.setTimeout(function checkBlockWorldReady() {
   </svg>
 </div>
 
+<button id="feedbackOpenButton" type="button">✉ ENVIAR FEEDBACK</button>
 <div id="menu">
   <h1>BlockWorld</h1>
   <button id="start">JOGAR</button>
   <button id="homeOptionsButton" aria-label="Opções">⚙ OPÇÕES</button>
   <div id="homeVersion">2.13</div>
+</div>
+<div id="feedbackModal" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
+  <div id="feedbackPanel">
+    <h2 id="feedbackTitle">ENVIAR FEEDBACK</h2>
+    <p id="feedbackDescription">Conte-nos sua opinião, ideia ou problema encontrado.</p>
+    <textarea id="feedbackMessage" maxlength="3000" placeholder="Escreva seu feedback aqui..."></textarea>
+    <div id="feedbackStatus" aria-live="polite"></div>
+    <button id="feedbackSendButton" type="button">ENVIAR</button>
+    <button id="feedbackCloseButton" type="button">FECHAR</button>
+  </div>
 </div>
 <div id="characterPreviewPanel">
   <div id="characterDragArea" title="Clique e arraste para girar o personagem"><span>↔ ARRASTE PARA GIRAR</span></div>
@@ -4466,6 +4503,14 @@ function applyLanguage() {
     catalog:'CATÁLOGO CRIATIVO', add:'ADICIONAR AO INVENTÁRIO', returnGame:'VOLTAR AO JOGO'
   };
   set('start',labels.start); set('homeOptionsButton',labels.home); set('languageLabel',labels.language);
+  set('feedbackOpenButton', en ? '✉ SEND FEEDBACK' : '✉ ENVIAR FEEDBACK');
+  set('feedbackTitle', en ? 'SEND FEEDBACK' : 'ENVIAR FEEDBACK');
+  set('feedbackDescription', en ? 'Share an idea, opinion, or problem you found.' : 'Conte-nos sua opinião, ideia ou problema encontrado.');
+  set('feedbackMessage', '');
+  const feedbackInput = document.getElementById('feedbackMessage');
+  if (feedbackInput) feedbackInput.placeholder = en ? 'Write your feedback here...' : 'Escreva seu feedback aqui...';
+  set('feedbackSendButton', en ? 'SEND' : 'ENVIAR');
+  set('feedbackCloseButton', en ? 'CLOSE' : 'FECHAR');
   set('languageToggle',labels.languageButton); const worldHeading=document.querySelector('#worldChoiceMenu h1'); if(worldHeading) worldHeading.textContent=labels.worlds;
   set('savedWorldsButton',labels.saved); set('quickGameButton',labels.quick);
   set('backWorldChoiceButton',labels.back); const savedHeading=document.querySelector('#savedWorldsMenu h1'); if(savedHeading) savedHeading.textContent=labels.saved;
@@ -4521,6 +4566,52 @@ document.getElementById('homeOptionsButton').addEventListener('click', () => {
   optionsMenu.style.display = 'flex';
   updateOptionButtons();
   applyGraphicsQuality();
+});
+
+const feedbackModal = document.getElementById('feedbackModal');
+const feedbackMessage = document.getElementById('feedbackMessage');
+const feedbackStatus = document.getElementById('feedbackStatus');
+document.getElementById('feedbackOpenButton').addEventListener('click', () => {
+  feedbackStatus.textContent = '';
+  feedbackMessage.value = '';
+  feedbackModal.style.display = 'flex';
+  feedbackMessage.focus();
+});
+document.getElementById('feedbackCloseButton').addEventListener('click', () => {
+  feedbackModal.style.display = 'none';
+});
+document.getElementById('feedbackSendButton').addEventListener('click', async () => {
+  const message = feedbackMessage.value.trim();
+  const en = gameLanguage === 'en';
+  if (message.length < 3) {
+    feedbackStatus.textContent = en ? 'Please write at least 3 characters.' : 'Escreva pelo menos 3 caracteres.';
+    return;
+  }
+  if (message.length > 3000) {
+    feedbackStatus.textContent = en ? 'Maximum 3000 characters.' : 'Máximo de 3000 caracteres.';
+    return;
+  }
+  const sendButton = document.getElementById('feedbackSendButton');
+  sendButton.disabled = true;
+  feedbackStatus.textContent = en ? 'Sending...' : 'Enviando...';
+  try {
+    const response = await fetch('https://blockworld-email.blockworld-central.workers.dev/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error('send_failed');
+    feedbackStatus.textContent = en ? 'Feedback sent successfully. Thank you!' : 'Feedback enviado com sucesso. Obrigado!';
+    feedbackMessage.value = '';
+  } catch (error) {
+    feedbackStatus.textContent = en ? 'Could not send. Please try again later.' : 'Não foi possível enviar. Tente novamente mais tarde.';
+  } finally {
+    sendButton.disabled = false;
+  }
+});
+feedbackModal.addEventListener('click', event => {
+  if (event.target === feedbackModal) feedbackModal.style.display = 'none';
 });
 
 document.getElementById('openGraphicsButton').addEventListener('click', () => {
