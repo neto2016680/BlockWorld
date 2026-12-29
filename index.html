@@ -4608,13 +4608,16 @@ document.getElementById('feedbackSendButton').addEventListener('click', async ()
       body: JSON.stringify({ message, token: turnstileToken })
     });
     const result = await response.json();
-    if (!response.ok || !result.success) throw new Error('send_failed');
+    if (!response.ok || !result.success) {
+      const detail = result.details?.message || result.details?.error || result.error || ('HTTP ' + response.status);
+      throw new Error(String(detail).slice(0, 220));
+    }
     feedbackStatus.textContent = en ? 'Feedback sent successfully. Thank you!' : 'Feedback enviado com sucesso. Obrigado!';
     feedbackMessage.value = '';
     if (window.turnstile) window.turnstile.reset();
   } catch (error) {
     if (window.turnstile) window.turnstile.reset();
-    feedbackStatus.textContent = en ? 'Could not send. Please try again later.' : 'Não foi possível enviar. Tente novamente mais tarde.';
+    feedbackStatus.textContent = (en ? 'Send error: ' : 'Erro no envio: ') + (error.message || 'Unknown error');
   } finally {
     sendButton.disabled = false;
   }
