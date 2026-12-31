@@ -213,6 +213,9 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
 #mobileControls #mobileInventory:after { content:"⋯"; font-size:25px; }
 #mobileControls #mobilePause { position:absolute; left:50%; transform:translateX(-50%); top:8px; width:42px; height:38px; border-radius:4px; font-size:19px; background:#3339; }
 #mobileControls .lookZone { position:absolute; left:155px; right:145px; top:0; bottom:0; pointer-events:auto; }
+#mobileTouchAim { display:none; position:fixed; width:58px; height:58px; margin:-29px 0 0 -29px; border:3px solid #ffffffd9; border-radius:50%; background:#ffffff20; box-shadow:0 0 0 2px #2225,inset 0 0 12px #fff5; pointer-events:none; z-index:60; }
+#mobileTouchAim:after { content:""; position:absolute; width:8px; height:8px; left:22px; top:22px; border-radius:50%; background:#fff; }
+#mobileTouchAim.breaking { border-color:#f5d35b; background:#e9b72a38; box-shadow:0 0 0 3px #e9b72a55,inset 0 0 16px #e9b72a88; }
 @media (pointer:coarse), (max-width:700px) {
  #instructions { display:none !important; }
  #hotbar { bottom:8px !important; transform:translateX(-50%) scale(.62); transform-origin:bottom center; }
@@ -1082,7 +1085,7 @@ window.setTimeout(function checkBlockWorldReady() {
 <div id="furnaceMenu" class="furnaceOverlay" style="display:none"><div class="furnacePanel"><h2>Fornalha</h2><div class="furnaceMachine"><button id="furnaceInput" class="furnaceSlot">?</button><div class="furnaceMiddle"><div id="furnaceFlame">♨</div><div id="furnaceProgress">➜</div></div><button id="furnaceOutput" class="furnaceSlot">?</button><button id="furnaceFuel" class="furnaceSlot">?</button></div><p id="furnaceStatus">Madeira na entrada; tábuas ou gravetos como combustível.</p><div id="furnaceItems"></div><div class="furnaceActions"><button id="furnaceSmelt">FUNDIR</button><button id="furnaceClose">VOLTAR AO JOGO</button></div></div></div>
 <div id="mobileControls" aria-label="Controles de celular">
   <button id="mobilePause" type="button">Ⅱ</button>
-  <div class="lookZone" id="mobileLookZone" aria-label="Arraste para olhar"></div>
+  <div class="lookZone" id="mobileLookZone" aria-label="Arraste para olhar"></div><div id="mobileTouchAim" aria-hidden="true"></div>
   <div class="movePad">
     <button class="moveKey" id="moveForward" type="button">▲</button>
     <button class="moveKey" id="moveLeft" type="button">◀</button>
@@ -1326,13 +1329,37 @@ function setupMobileControls() {
  const br=document.getElementById('mobileBreak');
  br.addEventListener('pointerdown',e=>{e.preventDefault();br.setPointerCapture(e.pointerId);if(gameStarted&&!playerDead&&!inventoryOpen){const hit=getTargetBlock();if(hit&&!(hit.block.type==='bedrock'&&gameMode!=='creative'))startMining(hit);}});
  const stopBreak=e=>{e.preventDefault();cancelMining();};br.addEventListener('pointerup',stopBreak);br.addEventListener('pointercancel',stopBreak);br.addEventListener('lostpointercapture',cancelMining);
- document.getElementById('mobilePlace').addEventListener('pointerdown',e=>{e.preventDefault();if(!gameStarted||playerDead||inventoryOpen)return;const hit=getTargetBlock();if(!hit)return;const b=hit.block;if(b.type==='crafting_table'){openWorkbench();return;}if(b.type==='furnace'){openFurnace();return;}if(b.type==='bed'){if(dayCycleSeconds>=DAY_DURATION){dayCycleSeconds=0;playGameSound('eat');scheduleWorldSave();showBedMessage('Você dormiu. Bom dia!');}else showBedMessage('Só é possível dormir durante a noite.');return;}const item=inventorySlots[selectedBlock];if(!item||(gameMode==='survival'&&item.count<=0))return;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);const p=b.position.clone().add(normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(item.type==='bed'){const d=new THREE.Vector3();camera.getWorldDirection(d);const ax=Math.abs(d.x)>=Math.abs(d.z),dx=ax?1:0,dz=ax?0:1,sx=x+dx,sz=z+dz;if(!blocks.has(blockKey(x,y-1,z))||!blocks.has(blockKey(sx,y-1,sz))||blocks.has(blockKey(x,y,z))||blocks.has(blockKey(sx,y,sz))||playerOverlapsBlock(x,y,z)||playerOverlapsBlock(sx,y,sz)){showBedMessage('Não há espaço para colocar a cama!');return;}addBlock(x,y,z,'bed');}else{if(blocks.has(blockKey(x,y,z))||playerOverlapsBlock(x,y,z))return;addBlock(x,y,z,item.type);}playGameSound('place');if(gameMode==='survival'){item.count--;if(item.count<=0)inventorySlots[selectedBlock]=null;updateHotbar();}});
+ document.getElementById('mobilePlace').addEventListener('click',e=>{e.preventDefault();if(!gameStarted||playerDead||inventoryOpen)return;const hit=getTargetBlock();if(!hit)return;const b=hit.block;if(b.type==='crafting_table'){openWorkbench();return;}if(b.type==='furnace'){openFurnace();return;}if(b.type==='bed'){if(dayCycleSeconds>=DAY_DURATION){dayCycleSeconds=0;playGameSound('eat');scheduleWorldSave();showBedMessage('Você dormiu. Bom dia!');}else showBedMessage('Só é possível dormir durante a noite.');return;}const item=inventorySlots[selectedBlock];if(!item||(gameMode==='survival'&&item.count<=0))return;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);const p=b.position.clone().add(normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(item.type==='bed'){const d=new THREE.Vector3();camera.getWorldDirection(d);const ax=Math.abs(d.x)>=Math.abs(d.z),dx=ax?1:0,dz=ax?0:1,sx=x+dx,sz=z+dz;if(!blocks.has(blockKey(x,y-1,z))||!blocks.has(blockKey(sx,y-1,sz))||blocks.has(blockKey(x,y,z))||blocks.has(blockKey(sx,y,sz))||playerOverlapsBlock(x,y,z)||playerOverlapsBlock(sx,y,sz)){showBedMessage('Não há espaço para colocar a cama!');return;}addBlock(x,y,z,'bed');}else{if(blocks.has(blockKey(x,y,z))||playerOverlapsBlock(x,y,z))return;addBlock(x,y,z,item.type);}playGameSound('place');if(gameMode==='survival'){item.count--;if(item.count<=0)inventorySlots[selectedBlock]=null;updateHotbar();}});
  document.getElementById('mobileInventory').addEventListener('click',()=>{if(inventoryOpen)closeInventory();else openInventory(false);});
  document.getElementById('mobilePause').addEventListener('click',()=>{if(gameStarted&&!playerDead){releaseGameControls();pauseMenu.style.display='flex';}});
  const look=document.getElementById('mobileLookZone');
- look.addEventListener('pointerdown',e=>{if(!gameStarted||playerDead||inventoryOpen)return;mobileLookPointer=e.pointerId;mobileLookX=e.clientX;mobileLookY=e.clientY;look.setPointerCapture(e.pointerId);});
- look.addEventListener('pointermove',e=>{if(e.pointerId!==mobileLookPointer)return;const dx=e.clientX-mobileLookX,dy=e.clientY-mobileLookY;mobileLookX=e.clientX;mobileLookY=e.clientY;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-dx*.0032);camera.quaternion.premultiply(q);const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);camera.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(right,-dy*.0032));});
- const clear=()=>mobileLookPointer=null;look.addEventListener('pointerup',clear);look.addEventListener('pointercancel',clear);
+ const touchAim=document.getElementById('mobileTouchAim');
+ let touchStartX=0,touchStartY=0,touchMoved=false,touchHoldTimer=null,touchMining=false;
+ look.addEventListener('pointerdown',e=>{
+  if(!gameStarted||playerDead||inventoryOpen)return;
+  e.preventDefault();mobileLookPointer=e.pointerId;mobileLookX=e.clientX;mobileLookY=e.clientY;
+  touchStartX=e.clientX;touchStartY=e.clientY;touchMoved=false;touchMining=false;
+  look.setPointerCapture(e.pointerId);
+  touchAim.style.display='block';touchAim.style.left=e.clientX+'px';touchAim.style.top=e.clientY+'px';touchAim.classList.remove('breaking');
+  touchHoldTimer=setTimeout(()=>{if(mobileLookPointer!==e.pointerId||touchMoved)return;const hit=getTargetBlock();if(hit&&!(hit.block.type==='bedrock'&&gameMode!=='creative')){startMining(hit);touchMining=true;touchAim.classList.add('breaking');}},320);
+ });
+ look.addEventListener('pointermove',e=>{
+  if(e.pointerId!==mobileLookPointer)return;
+  const dx=e.clientX-mobileLookX,dy=e.clientY-mobileLookY;
+  if(Math.hypot(e.clientX-touchStartX,e.clientY-touchStartY)>9){touchMoved=true;clearTimeout(touchHoldTimer);touchAim.style.display='none';}
+  mobileLookX=e.clientX;mobileLookY=e.clientY;
+  const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-dx*.0032);camera.quaternion.premultiply(q);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  camera.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(right,-dy*.0032));
+ });
+ const finishTouch=e=>{
+  if(e.pointerId!==mobileLookPointer)return;
+  clearTimeout(touchHoldTimer);
+  if(touchMining)cancelMining();
+  else if(!touchMoved&&gameStarted&&!playerDead&&!inventoryOpen)document.getElementById('mobilePlace').click();
+  touchAim.style.display='none';touchAim.classList.remove('breaking');mobileLookPointer=null;
+ };
+ look.addEventListener('pointerup',finishTouch);look.addEventListener('pointercancel',finishTouch);
 }
 
 // Personagem em blocos e câmera em terceira pessoa.
