@@ -205,7 +205,7 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
 #mobileControls .actionPad { position:absolute; right:16px; bottom:78px; display:grid; grid-template-columns:repeat(2,64px); gap:7px; }
 #mobileControls .actionPad { display:none !important; }
 #mobileControls .actionPad button { height:54px; border-radius:6px; font-size:10px; background:#aeb8b080 !important; border:1px solid #ffffff55; }
-#mobileControls #mobileJump { grid-column:2; }
+#mobileControls #mobileJump { position:absolute; right:24px; bottom:92px; width:66px; height:66px; border-radius:50%; font-size:32px; background:#aeb8b080 !important; border:2px solid #ffffff88; }
 #mobileControls #mobileBreak { grid-column:1; grid-row:1; }
 #mobileControls #mobilePlace { grid-column:1; grid-row:2; }
 #mobileControls #mobileSneak { grid-column:2; grid-row:2; }
@@ -1098,8 +1098,8 @@ window.setTimeout(function checkBlockWorldReady() {
     <button class="moveKey" id="moveRight" type="button">▶</button>
   </div>
   <button id="mobileInventory" type="button">BOLSA</button>
+  <button id="mobileJump" type="button" aria-label="Pular">↑</button>
   <div class="actionPad">
-    <button id="mobileJump" type="button">PULAR</button>
     <button id="mobileBreak" type="button">QUEBRAR</button>
     <button id="mobilePlace" type="button">COLOCAR</button>
     <button id="mobileSneak" type="button">AGACHAR</button>
