@@ -214,6 +214,8 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
  #hotbar { bottom:172px !important; transform:translateX(-50%) scale(.78); transform-origin:bottom center; }
  #healthIcons,#hungerIcons { bottom:153px !important; font-size:14px !important; }
  #mobileControls { display:block; }
+ #feedbackOpenButton { display:none !important; }
+ #characterPreviewPanel { display:none !important; }
 }
 #mobileWarning h2 {
   margin: 0 0 14px;
@@ -1299,6 +1301,9 @@ const controls = new PointerLockControls(
 const mobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
   (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 let mobileLookPointer=null, mobileLookX=0, mobileLookY=0;
+let mobileControlsActive=false;
+function enterGameControls(){if(mobileDevice){mobileControlsActive=true;menu.style.display='none';modeMenu.style.display='none';hud.style.display='block';pauseMenu.style.display='none';document.getElementById('characterPreviewPanel').style.display='none';document.getElementById('feedbackOpenButton').style.display='none';}else controls.lock();}
+function releaseGameControls(){if(mobileDevice){mobileControlsActive=false;cancelMining();Object.keys(keys).forEach(k=>keys[k]=false);}else controls.unlock();}
 function setupMobileControls() {
  if(!mobileDevice)return;
  const bindMove=(id,code)=>{
@@ -3146,27 +3151,27 @@ function closeInventory() {
   blockPickerOpen = false;
   workbenchOpen = false;
   inventoryMenu.style.display = 'none';
-  controls.lock();
+  enterGameControls();
 }
 
 function openInventory(picker = false) {
-  if (!controls.isLocked || !gameStarted || inventoryOpen) return;
+  if (!(controls.isLocked || mobileControlsActive) || !gameStarted || inventoryOpen) return;
   if (picker && gameMode !== 'creative') return;
   inventoryOpen = true;
   blockPickerOpen = picker;
   workbenchOpen = false;
-  controls.unlock();
+  releaseGameControls();
 }
 function openWorkbench() {
-  if (!controls.isLocked || !gameStarted || inventoryOpen) return;
-  inventoryOpen = true; blockPickerOpen = false; workbenchOpen = true; controls.unlock();
+  if (!(controls.isLocked || mobileControlsActive) || !gameStarted || inventoryOpen) return;
+  inventoryOpen = true; blockPickerOpen = false; workbenchOpen = true; releaseGameControls();
 }
 let furnaceInputItem=null,furnaceFuelItem=null,furnaceOutputItem=null;
-function openFurnace(){if(!controls.isLocked||!gameStarted||inventoryOpen)return;inventoryOpen=true;controls.unlock();document.getElementById('furnaceMenu').style.display='flex';renderFurnace();}
+function openFurnace(){if(!(controls.isLocked || mobileControlsActive)||!gameStarted||inventoryOpen)return;inventoryOpen=true;releaseGameControls();document.getElementById('furnaceMenu').style.display='flex';renderFurnace();}
 function renderFurnace(){const draw=(id,item)=>{const el=document.getElementById(id);el.innerHTML='';if(item){el.appendChild(createBlockIcon(item.type,item.label));const n=document.createElement('small');n.textContent=item.count;n.style.cssText='position:absolute;right:3px;bottom:1px;color:white';el.appendChild(n);}else el.textContent='?';};draw('furnaceInput',furnaceInputItem);draw('furnaceFuel',furnaceFuelItem);draw('furnaceOutput',furnaceOutputItem);const list=document.getElementById('furnaceItems');list.innerHTML='';inventorySlots.forEach((item,index)=>{if(!item||item.count<=0)return;const b=document.createElement('button');b.className='furnaceItem';b.textContent=item.label+' ×'+(item.count===Infinity?'∞':item.count);b.onclick=()=>{if(!furnaceInputItem&&['wood','raw_beef'].includes(item.type))furnaceInputItem={type:item.type,label:item.label,count:1};else if(!furnaceFuelItem&&['planks','stick','wood','charcoal','coal'].includes(item.type))furnaceFuelItem={type:item.type,label:item.label,count:1};else return;if(gameMode!=='creative'&&item.count!==Infinity){item.count--;if(item.count<=0)inventorySlots[index]=null;updateHotbar();}renderFurnace();};list.appendChild(b);});document.getElementById('furnaceStatus').textContent='Madeira vira carvão; carne crua vira bife assado. Combustível: tábuas, gravetos, madeira ou carvão.';}
 document.getElementById('furnaceSmelt').onclick=()=>{if(!furnaceInputItem||!furnaceFuelItem||furnaceOutputItem)return;const cooking=furnaceInputItem.type==='raw_beef';furnaceOutputItem=cooking?{type:'steak',label:'Bife assado',count:1}:{type:'charcoal',label:'Carvão vegetal',count:1};furnaceInputItem=null;furnaceFuelItem=null;renderFurnace();document.getElementById('furnaceStatus').textContent=cooking?'Bife assado! Clique no resultado para pegar.':'Fundição concluída! Clique no resultado para pegar o carvão.';};
 document.getElementById('furnaceOutput').onclick=()=>{if(!furnaceOutputItem||!addCraftedItem(furnaceOutputItem.type,1))return;furnaceOutputItem=null;updateHotbar();scheduleWorldSave();renderFurnace();};
-document.getElementById('furnaceClose').onclick=()=>{document.getElementById('furnaceMenu').style.display='none';inventoryOpen=false;controls.lock();};
+document.getElementById('furnaceClose').onclick=()=>{document.getElementById('furnaceMenu').style.display='none';inventoryOpen=false;enterGameControls();};
 
 document.getElementById('inventoryAdd').addEventListener('click', () => {
   if (gameMode !== 'creative') return;
@@ -3193,7 +3198,7 @@ renderInventory();
 
 window.addEventListener('wheel', (event) => {
 
-  if (!controls.isLocked) return;
+  if (!(controls.isLocked || mobileControlsActive)) return;
 
   event.preventDefault();
 
@@ -3252,7 +3257,7 @@ function getTargetBlock() {
 
 function updateBlockOutline() {
 
-  if (!controls.isLocked) {
+  if (!(controls.isLocked || mobileControlsActive)) {
     blockOutline.visible = false;
     return;
   }
@@ -3336,7 +3341,7 @@ function showDeathScreen(cause = 'void') {
   debugCoordinates.style.display = 'none';
   showDebugCoordinates = false;
   saveActiveWorld();
-  controls.unlock();
+  releaseGameControls();
   hud.style.display = 'none';
   pauseMenu.style.display = 'none';
   inventoryMenu.style.display = 'none';
@@ -3357,13 +3362,13 @@ function respawnPlayer() {
   updateHealthDisplay();
   deathScreen.style.display = 'none';
   scheduleWorldSave();
-  controls.lock();
+  enterGameControls();
 }
 
 
 function updateHealth(delta) {
   if (playerDead) return;
-  if (gameMode !== "survival" || !gameStarted || !controls.isLocked || health >= 10) {
+  if (gameMode !== "survival" || !gameStarted || !(controls.isLocked || mobileControlsActive) || health >= 10) {
     healthRegenTimer = 0;
     return;
   }
@@ -3573,7 +3578,7 @@ function closeChat() {
   chatOpen = false;
   chatBox.style.display = 'none';
   chatInput.blur();
-  if (controls.isLocked) renderer.domElement.focus();
+  if ((controls.isLocked || mobileControlsActive)) renderer.domElement.focus();
 }
 function addChatMessage(message) {
   const row = document.createElement('div');
@@ -3768,7 +3773,7 @@ window.addEventListener('keydown', (event) => {
     event.stopPropagation();
     return;
   }
-  if ((event.code === 'F3' || event.code === 'F5') && event.altKey && !event.repeat && gameStarted && controls.isLocked) {
+  if ((event.code === 'F3' || event.code === 'F5') && event.altKey && !event.repeat && gameStarted && (controls.isLocked || mobileControlsActive)) {
     showDebugCoordinates = !showDebugCoordinates;
     debugCoordinates.style.display = showDebugCoordinates ? 'block' : 'none';
     event.preventDefault();
@@ -3801,7 +3806,7 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
   }
   keys[event.code] = true;
-  if ((event.code === 'ShiftLeft' || event.code === 'ShiftRight') && gameMode === 'survival' && controls.isLocked && canJump && !isCrouching) {
+  if ((event.code === 'ShiftLeft' || event.code === 'ShiftRight') && gameMode === 'survival' && (controls.isLocked || mobileControlsActive) && canJump && !isCrouching) {
     isCrouching = true;
     camera.position.y -= CROUCH_OFFSET;
   }
@@ -3845,7 +3850,7 @@ document.addEventListener('keydown', (event) => {
   if (
     event.code === 'Space' &&
     canJump &&
-    controls.isLocked &&
+    (controls.isLocked || mobileControlsActive) &&
     !(gameMode === 'creative' && isFlying)
   ) {
     velocityY = JUMP_FORCE;
@@ -3890,7 +3895,7 @@ function playerOverlapsBlock(x, y, z) {
 }
 
 document.addEventListener('mousedown', (event) => {
-  if (mobileDevice || !controls.isLocked) return;
+  if (mobileDevice || !(controls.isLocked || mobileControlsActive)) return;
   const heldItem = inventorySlots[selectedBlock];
   if (event.button === 2 && gameMode === 'survival' && heldItem && heldItem.type === 'steak' && heldItem.count > 0) {
     if (steakEatTimer !== null) clearTimeout(steakEatTimer);
@@ -4011,7 +4016,7 @@ function updatePlayer(delta) {
     dropRepeatTimer = 0;
   }
 
-  if ((!controls.isLocked && !mobileDevice) || playerDead) return;
+  if ((!(controls.isLocked || mobileControlsActive) && !mobileDevice) || playerDead) return;
   const movementStartX=camera.position.x;
   const movementStartZ=camera.position.z;
 
@@ -4167,7 +4172,7 @@ function spawnWorldSheep() {
 }
 function restoreSheep(saved) {clearSheep();if(!activeSavedWorldId||activeWorldChunks<=1)return;if(!Array.isArray(saved)){spawnWorldSheep();return;}for(const a of saved){if(sheepAnimals.length>=4)break;if(a&&a.alive!==false&&Number.isFinite(a.x)&&Number.isFinite(a.z))createSheep(a.x,a.z);}}
 function updateSheep(delta) {
-  if(!gameStarted||!controls.isLocked)return;for(const a of sheepAnimals){if(!a.alive)continue;a.think-=delta;let dx=a.targetX-a.group.position.x,dz=a.targetZ-a.group.position.z,dist=Math.hypot(dx,dz);
+  if(!gameStarted||!(controls.isLocked || mobileControlsActive))return;for(const a of sheepAnimals){if(!a.alive)continue;a.think-=delta;let dx=a.targetX-a.group.position.x,dz=a.targetZ-a.group.position.z,dist=Math.hypot(dx,dz);
     if(a.think<=0||dist<.35){a.think=2+Math.random()*4;const angle=Math.random()*Math.PI*2,step=2+Math.random()*4;a.targetX=Math.max(-28,Math.min(28,a.group.position.x+Math.cos(angle)*step));a.targetZ=Math.max(-28,Math.min(28,a.group.position.z+Math.sin(angle)*step));dx=a.targetX-a.group.position.x;dz=a.targetZ-a.group.position.z;dist=Math.hypot(dx,dz);}
     if(dist>.05){a.group.position.x+=dx/dist*Math.min(dist,.65*delta);a.group.position.z+=dz/dist*Math.min(dist,.65*delta);a.group.rotation.y=Math.atan2(dx,dz);a.phase+=delta*7;a.legs[0].rotation.x=Math.sin(a.phase)*.4;a.legs[1].rotation.x=-Math.sin(a.phase)*.4;a.legs[2].rotation.x=-Math.sin(a.phase)*.4;a.legs[3].rotation.x=Math.sin(a.phase)*.4;a.head.rotation.x=Math.sin(a.phase*.55)*.10;}
     a.group.position.y=getSurfaceHeight(Math.round(a.group.position.x),Math.round(a.group.position.z))+.52;
@@ -4217,7 +4222,7 @@ function restoreCows(saved) {
   for(const c of saved){if(cowAnimals.length>=4)break;if(c&&c.alive!==false&&Number.isFinite(c.x)&&Number.isFinite(c.z))createCow(c.x,c.z);}
 }
 function updateCows(delta) {
-  if(!gameStarted||!controls.isLocked)return;
+  if(!gameStarted||!(controls.isLocked || mobileControlsActive))return;
   for(const c of cowAnimals){if(!c.alive)continue;c.think-=delta;
     let dx=c.targetX-c.group.position.x,dz=c.targetZ-c.group.position.z,dist=Math.hypot(dx,dz);
     if(c.think<=0||dist<.35){c.think=2+Math.random()*4;const a=Math.random()*Math.PI*2,step=2+Math.random()*4;c.targetX=Math.max(-28,Math.min(28,c.group.position.x+Math.cos(a)*step));c.targetZ=Math.max(-28,Math.min(28,c.group.position.z+Math.sin(a)*step));dx=c.targetX-c.group.position.x;dz=c.targetZ-c.group.position.z;dist=Math.hypot(dx,dz);}
@@ -4466,7 +4471,7 @@ async function loadSavedWorld(id, mode) {
   const status = document.getElementById('savedWorldsStatus');
   status.textContent = 'Carregando mundo...';
   // Solicita o bloqueio do mouse enquanto o clique do jogador ainda está ativo.
-  controls.lock();
+  enterGameControls();
   try {
     const world = await worldStoreRequest('readonly', 'get', id);
     if (!world) { status.textContent = 'Esse mundo não foi encontrado.'; return; }
@@ -4488,7 +4493,7 @@ async function loadSavedWorld(id, mode) {
     savedWorldsMenu.style.display = 'none';
     startWorld(mode, world, true);
   } catch (error) {
-    controls.unlock();
+    releaseGameControls();
     savedWorldsMenu.style.display = 'flex';
     modeMenu.style.display = 'none';
     status.textContent = 'Não foi possível carregar esse mundo.';
@@ -4787,7 +4792,8 @@ function startWorld(mode, restoreData = null, lockAlreadyRequested = false) {
   modeMenu.style.display = 'none';
   hud.style.display = 'block';
   scheduleWorldSave();
-  if (!lockAlreadyRequested) controls.lock();
+  if (mobileDevice) enterGameControls();
+  else if (!lockAlreadyRequested) enterGameControls();
 }
 
 document.getElementById('creativeButton').addEventListener('click', () => startWorld('creative'));
@@ -4842,7 +4848,7 @@ document.getElementById('deathMenuButton').addEventListener('click', () => {
 
 document.getElementById('resumeButton').addEventListener('click', () => {
   pauseMenu.style.display = 'none';
-  controls.lock();
+  enterGameControls();
 });
 
 document.getElementById('openOptionsButton').addEventListener('click', () => {
@@ -4868,7 +4874,7 @@ document.getElementById('soundToggle').addEventListener('click', () => {
   if (soundsEnabled) {
     unlockAudio();
     playTone(440, 660, 0.14, 'sine', 0.075);
-    if (gameStarted && controls.isLocked) startBackgroundMusic();
+    if (gameStarted && (controls.isLocked || mobileControlsActive)) startBackgroundMusic();
   } else {
     stopBackgroundMusic();
   }
@@ -4947,7 +4953,7 @@ function animate() {
     playerModel.rotation.y = Math.atan2(playerDirection.x, playerDirection.z);
     playerModel.visible = thirdPersonView;
     playerModel.scale.setScalar(1);
-    const playerIsMoving = controls.isLocked && !playerDead &&
+    const playerIsMoving = (controls.isLocked || mobileControlsActive) && !playerDead &&
       (keys['KeyW'] || keys['KeyA'] || keys['KeyS'] || keys['KeyD']);
     animatePlayerLimbs(delta, playerIsMoving, false);
     if (thirdPersonView) {
