@@ -197,22 +197,26 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
 
 #mobileWarning { display:none !important; }
 #mobileControls { display:none !important; position:fixed; inset:0; z-index:45; pointer-events:none; touch-action:none; user-select:none; -webkit-user-select:none; }
-#mobileControls button { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; border:2px solid #ffffffb8; background:#202a20b8; color:#fff; font-weight:900; text-shadow:1px 2px #000; box-shadow:0 2px 6px #0008; }
-#mobileControls .movePad { position:absolute; left:12px; bottom:20px; width:145px; height:145px; }
-#mobileControls .moveKey { position:absolute; width:46px; height:46px; border-radius:12px; font-size:21px; }
-#mobileControls #moveForward { left:49px; top:0; } #mobileControls #moveLeft { left:0; top:49px; }
-#mobileControls #moveBack { left:49px; top:98px; } #mobileControls #moveRight { right:0; top:49px; }
-#mobileControls .actionPad { position:absolute; right:10px; bottom:20px; display:grid; grid-template-columns:repeat(2,58px); gap:8px; }
-#mobileControls .actionPad button { height:52px; border-radius:13px; font-size:11px; }
-#mobileControls #mobileJump { background:#477d35dd; } #mobileControls #mobileBreak { background:#8b3b32dd; }
-#mobileControls #mobilePlace { background:#386b9bdd; } #mobileControls #mobileSneak { background:#695a32dd; }
-#mobileControls #mobileInventory { position:absolute; right:12px; top:62px; width:60px; height:42px; border-radius:10px; font-size:11px; }
-#mobileControls #mobilePause { position:absolute; left:10px; top:10px; width:48px; height:40px; border-radius:10px; font-size:17px; }
+#mobileControls button { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; border:2px solid #ffffff55; background:#aeb8b080; color:#fff; font-weight:900; text-shadow:1px 1px 2px #222; box-shadow:0 2px 5px #0003; backdrop-filter:blur(2px); }
+#mobileControls .movePad { position:absolute; left:16px; bottom:72px; width:150px; height:150px; }
+#mobileControls .moveKey { position:absolute; width:49px; height:49px; border-radius:5px; font-size:22px; background:#c5cecc55 !important; border:1px solid #ffffff45; }
+#mobileControls #moveForward { left:50px; top:0; } #mobileControls #moveLeft { left:0; top:50px; }
+#mobileControls #moveBack { left:50px; top:100px; } #mobileControls #moveRight { right:0; top:50px; }
+#mobileControls .actionPad { position:absolute; right:16px; bottom:78px; display:grid; grid-template-columns:repeat(2,64px); gap:7px; }
+#mobileControls .actionPad button { height:54px; border-radius:6px; font-size:10px; background:#aeb8b080 !important; border:1px solid #ffffff55; }
+#mobileControls #mobileJump { grid-column:2; }
+#mobileControls #mobileBreak { grid-column:1; grid-row:1; }
+#mobileControls #mobilePlace { grid-column:1; grid-row:2; }
+#mobileControls #mobileSneak { grid-column:2; grid-row:2; }
+#mobileControls #mobileInventory { position:absolute; right:18px; top:12px; width:46px; height:42px; border-radius:5px; font-size:20px; }
+#mobileControls #mobileInventory { font-size:0; }
+#mobileControls #mobileInventory:after { content:"⋯"; font-size:25px; }
+#mobileControls #mobilePause { position:absolute; left:50%; transform:translateX(-50%); top:8px; width:42px; height:38px; border-radius:4px; font-size:19px; background:#3339; }
 #mobileControls .lookZone { position:absolute; left:155px; right:145px; top:0; bottom:0; pointer-events:auto; }
 @media (pointer:coarse), (max-width:700px) {
  #instructions { display:none !important; }
- #hotbar { bottom:172px !important; transform:translateX(-50%) scale(.78); transform-origin:bottom center; }
- #healthIcons,#hungerIcons { bottom:153px !important; font-size:14px !important; }
+ #hotbar { bottom:8px !important; transform:translateX(-50%) scale(.62); transform-origin:bottom center; }
+ #healthIcons,#hungerIcons { bottom:58px !important; font-size:14px !important; }
  #feedbackOpenButton { display:none !important; }
  #characterPreviewPanel { display:none !important; }
 }
