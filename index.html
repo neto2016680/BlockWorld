@@ -219,7 +219,11 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
 #mobileTouchAim.breaking { border-color:#f5d35b; background:#e9b72a38; box-shadow:0 0 0 3px #e9b72a55,inset 0 0 16px #e9b72a88; }
 @media (pointer:coarse), (max-width:700px) {
  #instructions { display:none !important; }
- #hotbar { bottom:8px !important; transform:translateX(-50%) scale(.62); transform-origin:bottom center; }
+ #hotbar { bottom:8px !important; left:50% !important; width:calc(100vw - 12px); max-width:420px; justify-content:center; gap:2px !important; transform:translateX(-50%) !important; }
+ #hotbar .slot { width:clamp(29px,9.6vw,39px) !important; height:clamp(31px,10vw,41px) !important; min-width:0; flex:1 1 0; border-width:2px !important; box-sizing:border-box; position:relative; }
+ #hotbar .blockIcon { width:26px !important; height:26px !important; transform:scale(.72); }
+ #hotbar .slotCount { font-size:10px !important; right:1px !important; bottom:0 !important; }
+ #hotbar .slot.selected { border:3px solid #fff !important; background:#ffffff55 !important; }
  #healthIcons,#hungerIcons { bottom:58px !important; font-size:14px !important; }
  #feedbackOpenButton { display:none !important; }
  #characterPreviewPanel { display:none !important; }
@@ -1320,6 +1324,11 @@ function setupMobileControls() {
   el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',()=>keys[code]=false);
  };
  bindMove('moveForward','KeyW');bindMove('moveBack','KeyS');bindMove('moveLeft','KeyA');bindMove('moveRight','KeyD');
+ hotbar.addEventListener('pointerdown',e=>{
+  const slot=e.target.closest('.slot');if(!slot)return;
+  e.preventDefault();const index=Array.prototype.indexOf.call(hotbar.children,slot);
+  if(index<0||index>8)return;selectedBlock=index;updateHotbar();
+ });
  const bindHold=(id,code)=>{
   const el=document.getElementById(id);
   el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[code]=true;});
