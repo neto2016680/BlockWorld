@@ -195,18 +195,25 @@ canvas { display: block; position: fixed; inset: 0; z-index: 0; }
   color: white;
 }
 
-#mobileWarning {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: none;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 24px;
-  background: #101820ee;
-  color: white;
-  text-align: center;
+#mobileWarning { display:none !important; }
+#mobileControls { display:none; position:fixed; inset:0; z-index:45; pointer-events:none; touch-action:none; user-select:none; -webkit-user-select:none; }
+#mobileControls button { pointer-events:auto; touch-action:none; user-select:none; -webkit-user-select:none; border:2px solid #ffffffb8; background:#202a20b8; color:#fff; font-weight:900; text-shadow:1px 2px #000; box-shadow:0 2px 6px #0008; }
+#mobileControls .movePad { position:absolute; left:12px; bottom:20px; width:145px; height:145px; }
+#mobileControls .moveKey { position:absolute; width:46px; height:46px; border-radius:12px; font-size:21px; }
+#mobileControls #moveForward { left:49px; top:0; } #mobileControls #moveLeft { left:0; top:49px; }
+#mobileControls #moveBack { left:49px; top:98px; } #mobileControls #moveRight { right:0; top:49px; }
+#mobileControls .actionPad { position:absolute; right:10px; bottom:20px; display:grid; grid-template-columns:repeat(2,58px); gap:8px; }
+#mobileControls .actionPad button { height:52px; border-radius:13px; font-size:11px; }
+#mobileControls #mobileJump { background:#477d35dd; } #mobileControls #mobileBreak { background:#8b3b32dd; }
+#mobileControls #mobilePlace { background:#386b9bdd; } #mobileControls #mobileSneak { background:#695a32dd; }
+#mobileControls #mobileInventory { position:absolute; right:12px; top:62px; width:60px; height:42px; border-radius:10px; font-size:11px; }
+#mobileControls #mobilePause { position:absolute; left:10px; top:10px; width:48px; height:40px; border-radius:10px; font-size:17px; }
+#mobileControls .lookZone { position:absolute; left:155px; right:145px; top:0; bottom:0; pointer-events:auto; }
+@media (pointer:coarse), (max-width:700px) {
+ #instructions { display:none !important; }
+ #hotbar { bottom:172px !important; transform:translateX(-50%) scale(.78); transform-origin:bottom center; }
+ #healthIcons,#hungerIcons { bottom:153px !important; font-size:14px !important; }
+ #mobileControls { display:block; }
 }
 #mobileWarning h2 {
   margin: 0 0 14px;
@@ -1068,6 +1075,23 @@ window.setTimeout(function checkBlockWorldReady() {
 </div>
 
 <div id="furnaceMenu" class="furnaceOverlay" style="display:none"><div class="furnacePanel"><h2>Fornalha</h2><div class="furnaceMachine"><button id="furnaceInput" class="furnaceSlot">?</button><div class="furnaceMiddle"><div id="furnaceFlame">♨</div><div id="furnaceProgress">➜</div></div><button id="furnaceOutput" class="furnaceSlot">?</button><button id="furnaceFuel" class="furnaceSlot">?</button></div><p id="furnaceStatus">Madeira na entrada; tábuas ou gravetos como combustível.</p><div id="furnaceItems"></div><div class="furnaceActions"><button id="furnaceSmelt">FUNDIR</button><button id="furnaceClose">VOLTAR AO JOGO</button></div></div></div>
+<div id="mobileControls" aria-label="Controles de celular">
+  <button id="mobilePause" type="button">Ⅱ</button>
+  <div class="lookZone" id="mobileLookZone" aria-label="Arraste para olhar"></div>
+  <div class="movePad">
+    <button class="moveKey" id="moveForward" type="button">▲</button>
+    <button class="moveKey" id="moveLeft" type="button">◀</button>
+    <button class="moveKey" id="moveBack" type="button">▼</button>
+    <button class="moveKey" id="moveRight" type="button">▶</button>
+  </div>
+  <button id="mobileInventory" type="button">BOLSA</button>
+  <div class="actionPad">
+    <button id="mobileJump" type="button">PULAR</button>
+    <button id="mobileBreak" type="button">QUEBRAR</button>
+    <button id="mobilePlace" type="button">COLOCAR</button>
+    <button id="mobileSneak" type="button">AGACHAR</button>
+  </div>
+</div>
 <div id="chatBox" aria-label="Game chat">
   <div id="chatMessages"></div>
   <input id="chatInput" type="text" maxlength="160" autocomplete="off" placeholder="Digite uma mensagem e pressione Enter..." aria-label="Mensagem do chat">
@@ -1272,6 +1296,36 @@ const controls = new PointerLockControls(
   camera,
   document.body
 );
+const mobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+let mobileLookPointer=null, mobileLookX=0, mobileLookY=0;
+function setupMobileControls() {
+ if(!mobileDevice)return;
+ const bindMove=(id,code)=>{
+  const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[code]=true;});
+  const stop=e=>{e.preventDefault();keys[code]=false;};
+  el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',()=>keys[code]=false);
+ };
+ bindMove('moveForward','KeyW');bindMove('moveBack','KeyS');bindMove('moveLeft','KeyA');bindMove('moveRight','KeyD');
+ const bindHold=(id,code)=>{
+  const el=document.getElementById(id);
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);keys[code]=true;});
+  const stop=e=>{e.preventDefault();keys[code]=false;};
+  el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop);el.addEventListener('lostpointercapture',()=>keys[code]=false);
+ };
+ bindHold('mobileJump','Space');bindHold('mobileSneak','ShiftLeft');
+ const br=document.getElementById('mobileBreak');
+ br.addEventListener('pointerdown',e=>{e.preventDefault();br.setPointerCapture(e.pointerId);if(gameStarted&&!playerDead&&!inventoryOpen){const hit=getTargetBlock();if(hit&&!(hit.block.type==='bedrock'&&gameMode!=='creative'))startMining(hit);}});
+ const stopBreak=e=>{e.preventDefault();cancelMining();};br.addEventListener('pointerup',stopBreak);br.addEventListener('pointercancel',stopBreak);br.addEventListener('lostpointercapture',cancelMining);
+ document.getElementById('mobilePlace').addEventListener('pointerdown',e=>{e.preventDefault();if(!gameStarted||playerDead||inventoryOpen)return;const hit=getTargetBlock();if(!hit)return;const b=hit.block;if(b.type==='crafting_table'){openWorkbench();return;}if(b.type==='furnace'){openFurnace();return;}if(b.type==='bed'){if(dayCycleSeconds>=DAY_DURATION){dayCycleSeconds=0;playGameSound('eat');scheduleWorldSave();showBedMessage('Você dormiu. Bom dia!');}else showBedMessage('Só é possível dormir durante a noite.');return;}const item=inventorySlots[selectedBlock];if(!item||(gameMode==='survival'&&item.count<=0))return;const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld);const p=b.position.clone().add(normal);const x=Math.round(p.x),y=Math.round(p.y),z=Math.round(p.z);if(item.type==='bed'){const d=new THREE.Vector3();camera.getWorldDirection(d);const ax=Math.abs(d.x)>=Math.abs(d.z),dx=ax?1:0,dz=ax?0:1,sx=x+dx,sz=z+dz;if(!blocks.has(blockKey(x,y-1,z))||!blocks.has(blockKey(sx,y-1,sz))||blocks.has(blockKey(x,y,z))||blocks.has(blockKey(sx,y,sz))||playerOverlapsBlock(x,y,z)||playerOverlapsBlock(sx,y,sz)){showBedMessage('Não há espaço para colocar a cama!');return;}addBlock(x,y,z,'bed');}else{if(blocks.has(blockKey(x,y,z))||playerOverlapsBlock(x,y,z))return;addBlock(x,y,z,item.type);}playGameSound('place');if(gameMode==='survival'){item.count--;if(item.count<=0)inventorySlots[selectedBlock]=null;updateHotbar();}});
+ document.getElementById('mobileInventory').addEventListener('click',()=>{if(inventoryOpen)closeInventory();else openInventory(false);});
+ document.getElementById('mobilePause').addEventListener('click',()=>{if(gameStarted&&!playerDead){pauseMenu.style.display='flex';}});
+ const look=document.getElementById('mobileLookZone');
+ look.addEventListener('pointerdown',e=>{if(!gameStarted||playerDead||inventoryOpen)return;mobileLookPointer=e.pointerId;mobileLookX=e.clientX;mobileLookY=e.clientY;look.setPointerCapture(e.pointerId);});
+ look.addEventListener('pointermove',e=>{if(e.pointerId!==mobileLookPointer)return;const dx=e.clientX-mobileLookX,dy=e.clientY-mobileLookY;mobileLookX=e.clientX;mobileLookY=e.clientY;const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),-dx*.0032);camera.quaternion.premultiply(q);const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);camera.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(right,-dy*.0032));});
+ const clear=()=>mobileLookPointer=null;look.addEventListener('pointerup',clear);look.addEventListener('pointercancel',clear);
+}
 
 // Personagem em blocos e câmera em terceira pessoa.
 let thirdPersonView = false;
@@ -3836,7 +3890,7 @@ function playerOverlapsBlock(x, y, z) {
 }
 
 document.addEventListener('mousedown', (event) => {
-  if (!controls.isLocked) return;
+  if (mobileDevice || !controls.isLocked) return;
   const heldItem = inventorySlots[selectedBlock];
   if (event.button === 2 && gameMode === 'survival' && heldItem && heldItem.type === 'steak' && heldItem.count > 0) {
     if (steakEatTimer !== null) clearTimeout(steakEatTimer);
@@ -3909,7 +3963,7 @@ document.addEventListener('mousedown', (event) => {
 });
 
 document.addEventListener('mouseup', (event) => {
-  if (event.button === 0) cancelMining();
+  if (event.button === 0 && !mobileDevice) cancelMining();
   if (event.button === 2 && steakEatTimer !== null) {
     clearTimeout(steakEatTimer);
     steakEatTimer = null;
@@ -3957,7 +4011,7 @@ function updatePlayer(delta) {
     dropRepeatTimer = 0;
   }
 
-  if (!controls.isLocked || playerDead) return;
+  if ((!controls.isLocked && !mobileDevice) || playerDead) return;
   const movementStartX=camera.position.x;
   const movementStartZ=camera.position.z;
 
@@ -4448,14 +4502,8 @@ async function loadSavedWorld(id, mode) {
 
 const menu = document.getElementById('menu');
 
-// Avisa quem acessa por celular/tablet que o jogo ainda exige teclado e mouse.
-const mobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
-  (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-const mobileWarning = document.getElementById('mobileWarning');
-if (mobileDevice) mobileWarning.style.display = 'flex';
-document.getElementById('mobileWarningClose').addEventListener('click', () => {
-  mobileWarning.style.display = 'none';
-});
+// Inicializa a interface de toque em celulares e tablets.
+setupMobileControls();
 
 const worldChoiceMenu = document.getElementById('worldChoiceMenu');
 const savedWorldsMenu = document.getElementById('savedWorldsMenu');
